@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>J.A.R.V.I.S. – Real-time HUD [CINEMATIC]</title>
+    <style>
+        /* ===== IRON MAN · CINEMATIC JARVIS HUD ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #010408;
+            /* UPDATED: Background image set to the requested J.A.R.V.I.S. interface */
+            background-image: url('https://service.overthewire.org/images/405605.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            font-family: 'Orbitron', 'Share Tech Mono', 'Roboto Mono', monospace;
+            position: relative;
+            overflow-x: hidden;
+            color: #b8f2ff;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* ===== SCANNING LINE EFFECT ===== */
+        .scan-line {
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 255, 255, 0.2);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+            pointer-events: none;
+            animation: moveLine 6s linear infinite;
+        }
+
+        @keyframes moveLine {
+            0% { top: -5%; }
+            100% { top: 105%; }
+        }
+
+        /* realistic scanline / CRT overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 50%, rgba(0, 150, 255, 0.02) 50%);
+            background-size: 100% 6px;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.3; /* Adjusted for better visibility of the new background */
+            animation: scan 10s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 20px; }
+        }
+
+        /* floating particles */
+        body::before {
+            content: "";
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+            z-index: 6;
+            opacity: 0.1;
+        }
+
+        /* HUD LAYOUT */
+        .hud {
+            width: 100%;
+            min-height: 100vh;
+            padding: 20px 30px;
+            position: relative;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            /* Subtle dark overlay to ensure UI text is readable over the busy background */
+            background: rgba(0, 5, 10, 0.4); 
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding: 12px 30px;
+            border-bottom: 2px solid #00ccff;
+            background: rgba(0, 5, 10, 0.85);
+            backdrop-filter: blur(15px);
+            border-radius: 40px 8px 40px 8px;
+            box-shadow: 0 0 20px rgba(0, 160, 255, 0.4);
+        }
+
+        .top-bar h1 {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #ffffff;
+            text-shadow: 0 0 12px cyan;
+        }
+
+        .status-items {
+            display: flex;
+            gap: 40px;
+            font-size: 0.8rem;
+        }
+
+        .pulse-led {
+            width: 8px;
+            height: 8px;
+            background: #0f0;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px #0f0;
+            animation: led-pulse 1.2s infinite;
+        }
+
+        .pulse-led.red { background: #ff4444; box-shadow: 0 0 10px #ff0000; }
+
+        @keyframes led-pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .reactor-area { display: flex; justify-content: center; margin-bottom: 40px; }
+
+        .reactor-panel {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 255, 0.2), rgba(0, 10, 20, 0.85) 70%);
+            border: 3px solid rgba(0, 212, 255, 0.8);
+            box-shadow: 0 0 70px rgba(0, 255, 255, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+
+        .core-value {
+            font-size: 5rem;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 35px cyan;
+        }
+
+        .grid-systems {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .sys-column { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 20px; }
+
+        .sys-card {
+            background: rgba(5, 15, 25, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-left: 6px solid #00b8ff;
+            border-radius: 0 20px 20px 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.7);
+        }
+
+        .sys-value { font-family: 'Orbitron'; color: #bbffdd; font-size: 1.3rem; width: 55px; text-align: right; }
+
+        .hud-btn {
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid cyan;
+            color: cyan;
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: 900;
+            transition: 0.2s;
+        }
+
+        .hud-btn:hover { background: cyan; color: black; }
+
+        .status-tag {
+            font-size: 0.7rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid;
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .status-high { color: #aaffdd; border-color: #00ffc3; }
+        .status-low { color: #ff9a9a; border-color: #ff4444; }
+
+        .alert-panel {
+            background: rgba(20, 0, 0, 0.85);
+            border: 1px solid #ff5a5a;
+            padding: 22px 30px;
+            margin: 20px auto;
+            color: #ffc6c6;
+            border-radius: 40px 8px;
+            text-align: center;
+            max-width: 700px;
+            min-height: 75px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+        }
+
+        .hud-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding: 15px 20px;
+            border-top: 1px solid #00b8ff;
+            background: rgba(0, 5, 10, 0.7);
+            color: #73c7d9;
+            font-size: 0.7rem;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="scan-line"></div>
+
+<div class="hud">
+    <div class="top-bar">
+        <h1>J.A.R.V.I.S. • ACTIVE</h1>
+        <div class="status-items">
+            <span><span class="pulse-led"></span> CORE ONLINE</span>
+            <span><span class="pulse-led red"></span> WEAPONS SAFE</span>
+            <span>PALLADIUM 98%</span>
+        </div>
+    </div>
+
+    <div class="reactor-area">
+        <div class="reactor-panel">
+            <div style="font-size: 0.8rem; margin-bottom: 10px;">⚡ ARC WAVE REACTOR</div>
+            <div style="display: flex; align-items: baseline; gap: 5px;">
+                <span class="core-value" id="remaining">100</span>
+                <span style="font-size: 2rem; color: cyan;">%</span>
+            </div>
+            <div style="font-size: 0.7rem; margin-top: 10px;">PALLADIUM CORE 2.0</div>
+        </div>
+    </div>
+
+    <div class="grid-systems">
+        <div class="sys-column">
+            <div class="sys-card">
+                <span class="sys-name">⚙️ FLIGHT THRUSTERS</span>
+                <span class="sys-value" id="propulsionDisplay">0</span>
+                <input type="number" id="propulsion" value="0" hidden>
+                <div class="button-group">
+                    <button class="hud-btn" onclick="changePower('propulsion',5)">+</button>
+                    <button class="hud-btn" onclick="changePower('propulsion',-5)">−</button>
+                </div>
+                <span class="status-tag" id="propulsionEff">OFFLINE</span>
+            </div>
+            <div class="sys-card">
+                <span class="sys-name">🔫 REPULSOR ARRAY</span>
+                <span class="sys-value" id="defenseDisplay">0</span>
+                <input type="number" id="defense" value="0" hidden>
+                <div class="button-group">
+                    <button class="hud-btn" onclick="changePower('defense',5)">+</button>
+                    <button class="hud-btn" onclick="changePower('defense',-5)">−</button>
+                </div>
+                <span class="status-tag" id="defenseEff">OFFLINE</span>
+            </div>
+        </div>
+
+        <div class="sys-column">
+            <div class="sys-card">
+                <span class="sys-name">🌀 TARGET SENSORS</span>
+                <span class="sys-value" id="navigationDisplay">0</span>
+                <input type="number" id="navigation" value="0" hidden>
+                <div class="button-group">
+                    <button class="hud-btn" onclick="changePower('navigation',5)">+</button>
+                    <button class="hud-btn" onclick="changePower('navigation',-5)">−</button>
+                </div>
+                <span class="status-tag" id="navigationEff">OFFLINE</span>
+            </div>
+            <div class="sys-card">
+                <span class="sys-name">📡 SAT-LINK COMMS</span>
+                <span class="sys-value" id="communicationDisplay">0</span>
+                <input type="number" id="communication" value="0" hidden>
+                <div class="button-group">
+                    <button class="hud-btn" onclick="changePower('communication',5)">+</button>
+                    <button class="hud-btn" onclick="changePower('communication',-5)">−</button>
+                </div>
+                <span class="status-tag" id="communicationEff">OFFLINE</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-panel" id="message"></div>
+
+    <div class="hud-footer">
+        <span>⚡ POWER ALLOCATION v.3.0</span>
+        <span>✪ REACTOR TEMP: 3.2 MK</span>
+        <span>⏣ JARVIS ONLINE</span>
+    </div>
+</div>
+
+<script>
+    const TOTAL_ENERGY = 100;
+
+    function syncDisplay() {
+        document.getElementById('propulsionDisplay').innerText = document.getElementById('propulsion').value;
+        document.getElementById('defenseDisplay').innerText = document.getElementById('defense').value;
+        document.getElementById('navigationDisplay').innerText = document.getElementById('navigation').value;
+        document.getElementById('communicationDisplay').innerText = document.getElementById('communication').value;
+    }
+
+    function getTotalUsed(){
+        return Number(document.getElementById("propulsion").value) + 
+               Number(document.getElementById("defense").value) + 
+               Number(document.getElementById("navigation").value) + 
+               Number(document.getElementById("communication").value);
+    }
+
+    function updateRemaining(){
+        let used = getTotalUsed();
+        document.getElementById("remaining").innerText = TOTAL_ENERGY - used;
+        ["propulsion", "defense", "navigation", "communication"].forEach(updateEfficiency);
+        syncDisplay();
+    }
+
+    function updateEfficiency(system){
+        let value = Number(document.getElementById(system).value);
+        let eff = document.getElementById(system+"Eff");
+        if(value === 0){ eff.innerText = "OFFLINE"; eff.className = "status-tag status-low"; }
+        else if(value >= 40){ eff.innerText = "MAXIMUM"; eff.className = "status-tag status-high"; }
+        else { eff.innerText = "NOMINAL"; eff.className = "status-tag status-high"; }
+    }
+
+    function changePower(system, amount){
+        let input = document.getElementById(system);
+        let newValue = Number(input.value) + amount;
+        if(newValue < 0) newValue = 0;
+        if((getTotalUsed() - Number(input.value) + newValue) > TOTAL_ENERGY){
+            document.getElementById("message").innerHTML = "⚠ J.A.R.V.I.S. : POWER OVERLOAD DETECTED";
+            return;
+        }
+        document.getElementById("message").innerHTML = "";
+        input.value = newValue;
+        updateRemaining();
+    }
+    updateRemaining();
+</script>
+</body>
+</html>
